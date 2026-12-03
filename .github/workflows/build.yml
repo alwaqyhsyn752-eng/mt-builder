@@ -1,4 +1,4 @@
-name: Fast Build
+name: Safe Build
 on: [push, workflow_dispatch]
 
 permissions:
@@ -12,27 +12,10 @@ jobs:
     - uses: actions/setup-node@v4
       with:
         node-version: '20'
-    - uses: actions/setup-python@v5
-      with:
-        python-version: '3.10'
     - uses: actions/setup-java@v4
       with:
         distribution: 'temurin'
         java-version: '17'
-
-    - name: Cache Gradle & Node
-      uses: actions/cache@v4
-      with:
-        path: |
-          ~/.gradle/caches
-          ~/.gradle/wrapper
-          ~/.npm
-        key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*') }}
-
-    - name: Clone Repositories
-      run: |
-        git clone https://github.com/alwaqyhsyn752-eng/mt-ui.git ui_src
-        git clone https://github.com/alwaqyhsyn752-eng/mt-core.git core_src
 
     - name: Scaffold React Native
       run: |
@@ -40,30 +23,20 @@ jobs:
         cd MikrotikCinematicApp
         npm install --legacy-peer-deps
 
-    - name: Inject Files
+    - name: Inject Safe UI
       run: |
-        cp ui_src/App.js MikrotikCinematicApp/App.js
-        cp ui_src/index.js MikrotikCinematicApp/index.js
-        cp ui_src/app.json MikrotikCinematicApp/app.json
-        mkdir -p MikrotikCinematicApp/android/app/src/main/python
-        cp core_src/finder_core.py MikrotikCinematicApp/android/app/src/main/python/
-        mkdir -p MikrotikCinematicApp/android/app/src/main/cpp
-        cp core_src/cpp/native-lib.cpp MikrotikCinematicApp/android/app/src/main/cpp/
-        cp $GITHUB_WORKSPACE/android_files/CMakeLists.txt MikrotikCinematicApp/android/app/src/main/cpp/
-        PKG="com/mikrotikcinematicapp"
-        mkdir -p MikrotikCinematicApp/android/app/src/main/java/$PKG
-        cp core_src/java/NativeBridge.java MikrotikCinematicApp/android/app/src/main/java/$PKG/
-        cp core_src/java/NativeBridgePackage.java MikrotikCinematicApp/android/app/src/main/java/$PKG/
-        cp $GITHUB_WORKSPACE/android_files/root_build.gradle MikrotikCinematicApp/android/build.gradle
-        cp $GITHUB_WORKSPACE/android_files/app_build.gradle MikrotikCinematicApp/android/app/build.gradle
+        cp android_files/App_safe.js MikrotikCinematicApp/App.js
+        cp android_files/App_safe.js MikrotikCinematicApp/index.js
+        cat > MikrotikCinematicApp/app.json << 'JSON'
+        { "name": "MikrotikCinematicApp", "displayName": "MikroTik Cinematic" }
+        JSON
+        cat > MikrotikCinematicApp/index.js << 'JS'
+        import {AppRegistry} from 'react-native';
+        import App from './App';
+        AppRegistry.registerComponent('MikrotikCinematicApp', () => App);
+        JS
 
-    - name: Inject Packages
-      run: python3 android_files/inject_kt.py MikrotikCinematicApp/android/app/src/main/java/com/mikrotikcinematicapp/MainApplication.kt
-
-    - name: Patch settings.gradle
-      run: python3 android_files/fix_settings.py MikrotikCinematicApp/android/settings.gradle
-
-    - name: Build APK
+    - name: Build Release APK
       run: |
         cd MikrotikCinematicApp/android
         chmod +x gradlew
@@ -71,16 +44,16 @@ jobs:
 
     - name: Rename APK
       run: |
-        mv MikrotikCinematicApp/android/app/build/outputs/apk/release/app-release.apk MikroTik-Cinematic.apk
+        mv MikrotikCinematicApp/android/app/build/outputs/apk/release/app-release.apk MikroTik-Safe.apk
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: Final-APK
-        path: MikroTik-Cinematic.apk
+        name: Safe-APK
+        path: MikroTik-Safe.apk
 
     - name: Create Release
       uses: softprops/action-gh-release@v1
       with:
-        files: MikroTik-Cinematic.apk
-        tag_name: v1.0.${{ github.run_number }}
+        files: MikroTik-Safe.apk
+        tag_name: safe-v1.0.${{ github.run_number }}
