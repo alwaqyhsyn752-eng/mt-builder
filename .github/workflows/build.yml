@@ -59,6 +59,22 @@ jobs:
           sed -i 's|// add(MyReactNativePackage())|add(NativeBridgePackage())|' "$MAIN_KT"
         fi
 
+    - name: Fix Chaquopy Repository in settings.gradle
+      run: |
+        SETTINGS="MikrotikCinematicApp/android/settings.gradle"
+        if [ -f "$SETTINGS" ]; then
+          python3 -c "
+import re
+path = '$SETTINGS'
+with open(path, 'r') as f: content = f.read()
+# إضافة المستودع داخل pluginManagement إذا لم يكن موجوداً
+if 'chaquo.com/maven' not in content:
+    content = content.replace('pluginManagement {', 'pluginManagement {\n    repositories {\n        maven { url \"https://chaquo.com/maven\" }\n    }', 1)
+with open(path, 'w') as f: f.write(content)
+print('✓ Settings.gradle patched')
+"
+        fi
+
     - name: Build APK
       run: |
         cd MikrotikCinematicApp/android
