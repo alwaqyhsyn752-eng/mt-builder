@@ -1,6 +1,9 @@
 name: Fast Build
 on: [push, workflow_dispatch]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -53,23 +56,41 @@ jobs:
         cp core_src/java/NativeBridgePackage.java MikrotikCinematicApp/android/app/src/main/java/$PKG/
         cp $GITHUB_WORKSPACE/android_files/root_build.gradle MikrotikCinematicApp/android/build.gradle
         cp $GITHUB_WORKSPACE/android_files/app_build.gradle MikrotikCinematicApp/android/app/build.gradle
-        MAIN_KT="MikrotikCinematicApp/android/app/src/main/java/com/mikrotikcinematicapp/MainApplication.kt"
-        if [ -f "$MAIN_KT" ]; then
-          sed -i 's|// add(MyReactNativePackage())|add(NativeBridgePackage())|' "$MAIN_KT"
-        fi
+        
+        python3 -c "
+import re
+path = 'MikrotikCinematicApp/android/app/src/main/java/com/mikrotikcinematicapp/MainApplication.kt'
+with open(path, 'r') as f:
+    content = f.read()
+if 'NativeBridgePackage()' not in content:
+    match = re.search(r'PackageList\(this\)\.packages\.apply\s*\{', content)
+    if match:
+        content = content[:match.end()] + '\n              add(NativeBridgePackage())' + content[match.end():]
+        with open(path, 'w') as f:
+            f.write(content)
+"
 
     - name: Patch settings.gradle
       run: python3 android_files/fix_settings.py MikrotikCinematicApp/android/settings.gradle
 
-    - name: Build Debug APK
+    - name: Build APK
       run: |
         cd MikrotikCinematicApp/android
         chmod +x gradlew
-        # هنا السحر: نستخدم assembleDebug بدلاً من assembleRelease
-        ./gradlew assembleDebug --no-daemon
+        ./gradlew assembleRelease --no-daemon
 
-    - name: Upload Signed APK
+    - name: Rename APK
+      run: |
+        mv MikrotikCinematicApp/android/app/build/outputs/apk/release/app-release.apk MikroTik-Cinematic.apk
+
+    - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: Final-App
-        path: MikrotikCinematicApp/android/app/build/outputs/apk/debug/app-debug.apk
+        name: Final-APK
+        path: MikroTik-Cinematic.apk
+
+    - name: Create Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: MikroTik-Cinematic.apk
+        tag_name: v1.0.${{ github.run_number }}
