@@ -66,13 +66,28 @@ jobs:
     - name: Patch settings.gradle with Chaquopy Repository
       run: python3 android_files/fix_settings.py MikrotikCinematicApp/android/settings.gradle
 
-    - name: Build APK
+    - name: Build Unsigned APK
       run: |
         cd MikrotikCinematicApp/android
         chmod +x gradlew
         ./gradlew assembleRelease --no-daemon
 
-    - uses: actions/upload-artifact@v4
+    - name: Setup Signing Key
+      env:
+        KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      run: |
+        echo "$KEYSTORE_BASE64" | base64 --decode > keystore.jks
+        echo "Keystore file created."
+
+    - name: Sign APK
+      run: |
+        APK_PATH=$(find MikrotikCinematicApp/android/app/build/outputs/apk/release/ -name "*.apk" | head -n 1)
+        echo "Signing APK at: $APK_PATH"
+        jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore keystore.jks -storepass ${{ secrets.KEYSTORE_PASSWORD }} -keypass ${{ secrets.KEY_PASSWORD }} "$APK_PATH" ${{ secrets.KEY_ALIAS }}
+        echo "APK signed successfully."
+
+    - name: Upload Signed APK
+      uses: actions/upload-artifact@v4
       with:
-        name: Final-APK
+        name: Final-Signed-APK
         path: MikrotikCinematicApp/android/app/build/outputs/apk/release/*.apk
