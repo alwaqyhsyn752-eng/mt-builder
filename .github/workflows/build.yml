@@ -7,11 +7,15 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v4
-      with: { node-version: '20' }
+      with:
+        node-version: '20'
     - uses: actions/setup-python@v5
-      with: { python-version: '3.10' }
+      with:
+        python-version: '3.10'
     - uses: actions/setup-java@v4
-      with: { distribution: 'temurin', java-version: '17' }
+      with:
+        distribution: 'temurin'
+        java-version: '17'
 
     - name: Cache Gradle & Node
       uses: actions/cache@v4
@@ -60,20 +64,7 @@ jobs:
         fi
 
     - name: Fix Chaquopy Repository in settings.gradle
-      run: |
-        SETTINGS="MikrotikCinematicApp/android/settings.gradle"
-        if [ -f "$SETTINGS" ]; then
-          python3 -c "
-import re
-path = '$SETTINGS'
-with open(path, 'r') as f: content = f.read()
-# إضافة المستودع داخل pluginManagement إذا لم يكن موجوداً
-if 'chaquo.com/maven' not in content:
-    content = content.replace('pluginManagement {', 'pluginManagement {\n    repositories {\n        maven { url \"https://chaquo.com/maven\" }\n    }', 1)
-with open(path, 'w') as f: f.write(content)
-print('✓ Settings.gradle patched')
-"
-        fi
+      run: python3 android_files/fix_settings.py MikrotikCinematicApp/android/settings.gradle
 
     - name: Build APK
       run: |
