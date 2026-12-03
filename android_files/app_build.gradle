@@ -1,0 +1,37 @@
+apply plugin: "com.android.application"
+apply plugin: "com.facebook.react"
+apply plugin: "com.chaquo.python"
+
+react { }
+
+android {
+    ndkVersion rootProject.ext.ndkVersion
+    compileSdk rootProject.ext.compileSdkVersion
+    namespace "com.mikrotikcinematicapp"
+    defaultConfig {
+        applicationId "com.mikrotikcinematicapp"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0"
+        ndk { abiFilters "arm64-v8a", "armeabi-v7a" }
+        python {
+            buildPython "python3.10"
+            pip {
+                install "aiohttp"
+                install "beautifulsoup4"
+                install "colorama"
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+}
+dependencies {
+    implementation("com.facebook.react:react-android")
+    implementation("com.facebook.react:hermes-android")
+    implementation("com.chaquo.python:python:15.0.1")
+}
