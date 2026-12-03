@@ -37,57 +37,39 @@ jobs:
         cd MikrotikCinematicApp
         npm install --legacy-peer-deps
 
-    - name: Inject UI & Core & Gradle Files
+    - name: Inject Files
       run: |
         cp ui_src/App.js MikrotikCinematicApp/App.js
         cp ui_src/index.js MikrotikCinematicApp/index.js
         cp ui_src/app.json MikrotikCinematicApp/app.json
-
         mkdir -p MikrotikCinematicApp/android/app/src/main/python
         cp core_src/finder_core.py MikrotikCinematicApp/android/app/src/main/python/
-
         mkdir -p MikrotikCinematicApp/android/app/src/main/cpp
         cp core_src/cpp/native-lib.cpp MikrotikCinematicApp/android/app/src/main/cpp/
         cp $GITHUB_WORKSPACE/android_files/CMakeLists.txt MikrotikCinematicApp/android/app/src/main/cpp/
-
         PKG="com/mikrotikcinematicapp"
         mkdir -p MikrotikCinematicApp/android/app/src/main/java/$PKG
         cp core_src/java/NativeBridge.java MikrotikCinematicApp/android/app/src/main/java/$PKG/
         cp core_src/java/NativeBridgePackage.java MikrotikCinematicApp/android/app/src/main/java/$PKG/
-
         cp $GITHUB_WORKSPACE/android_files/root_build.gradle MikrotikCinematicApp/android/build.gradle
         cp $GITHUB_WORKSPACE/android_files/app_build.gradle MikrotikCinematicApp/android/app/build.gradle
-
         MAIN_KT="MikrotikCinematicApp/android/app/src/main/java/com/mikrotikcinematicapp/MainApplication.kt"
         if [ -f "$MAIN_KT" ]; then
           sed -i 's|// add(MyReactNativePackage())|add(NativeBridgePackage())|' "$MAIN_KT"
         fi
 
-    - name: Patch settings.gradle with Chaquopy Repository
+    - name: Patch settings.gradle
       run: python3 android_files/fix_settings.py MikrotikCinematicApp/android/settings.gradle
 
-    - name: Build Unsigned APK
+    - name: Build Debug APK
       run: |
         cd MikrotikCinematicApp/android
         chmod +x gradlew
-        ./gradlew assembleRelease --no-daemon
-
-    - name: Setup Signing Key
-      env:
-        KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-      run: |
-        echo "$KEYSTORE_BASE64" | base64 --decode > keystore.jks
-        echo "Keystore file created."
-
-    - name: Sign APK
-      run: |
-        APK_PATH=$(find MikrotikCinematicApp/android/app/build/outputs/apk/release/ -name "*.apk" | head -n 1)
-        echo "Signing APK at: $APK_PATH"
-        jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore keystore.jks -storepass ${{ secrets.KEYSTORE_PASSWORD }} -keypass ${{ secrets.KEY_PASSWORD }} "$APK_PATH" ${{ secrets.KEY_ALIAS }}
-        echo "APK signed successfully."
+        # هنا السحر: نستخدم assembleDebug بدلاً من assembleRelease
+        ./gradlew assembleDebug --no-daemon
 
     - name: Upload Signed APK
       uses: actions/upload-artifact@v4
       with:
-        name: Final-Signed-APK
-        path: MikrotikCinematicApp/android/app/build/outputs/apk/release/*.apk
+        name: Final-App
+        path: MikrotikCinematicApp/android/app/build/outputs/apk/debug/app-debug.apk
