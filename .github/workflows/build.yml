@@ -63,7 +63,7 @@ jobs:
           sed -i 's|// add(MyReactNativePackage())|add(NativeBridgePackage())|' "$MAIN_KT"
         fi
 
-    - name: Fix Chaquopy Repository in settings.gradle
+    - name: Patch settings.gradle with Chaquopy Repository
       run: python3 android_files/fix_settings.py MikrotikCinematicApp/android/settings.gradle
 
     - name: Build APK
