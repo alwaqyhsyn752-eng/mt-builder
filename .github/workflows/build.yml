@@ -56,19 +56,9 @@ jobs:
         cp core_src/java/NativeBridgePackage.java MikrotikCinematicApp/android/app/src/main/java/$PKG/
         cp $GITHUB_WORKSPACE/android_files/root_build.gradle MikrotikCinematicApp/android/build.gradle
         cp $GITHUB_WORKSPACE/android_files/app_build.gradle MikrotikCinematicApp/android/app/build.gradle
-        
-        python3 -c "
-import re
-path = 'MikrotikCinematicApp/android/app/src/main/java/com/mikrotikcinematicapp/MainApplication.kt'
-with open(path, 'r') as f:
-    content = f.read()
-if 'NativeBridgePackage()' not in content:
-    match = re.search(r'PackageList\(this\)\.packages\.apply\s*\{', content)
-    if match:
-        content = content[:match.end()] + '\n              add(NativeBridgePackage())' + content[match.end():]
-        with open(path, 'w') as f:
-            f.write(content)
-"
+
+    - name: Inject Packages
+      run: python3 android_files/inject_kt.py MikrotikCinematicApp/android/app/src/main/java/com/mikrotikcinematicapp/MainApplication.kt
 
     - name: Patch settings.gradle
       run: python3 android_files/fix_settings.py MikrotikCinematicApp/android/settings.gradle
