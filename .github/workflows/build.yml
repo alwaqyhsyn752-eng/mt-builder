@@ -17,12 +17,40 @@ jobs:
         distribution: 'temurin'
         java-version: '17'
 
-    - name: Scaffold React Native (Stable Version)
+    - name: Scaffold React Native
       run: |
         npx @react-native-community/cli@latest init MikrotikCinematicApp --version 0.72.12 --skip-install --skip-git-init
         cd MikrotikCinematicApp
         npm install --legacy-peer-deps
-        npm install react-native-webview --legacy-peer-deps
+        npm install react-native-webview@13.6.4 --legacy-peer-deps
+
+    - name: Patch react-native-webview namespace (strict + fail-fast)
+      run: |
+        set -e
+        WV_PATH="MikrotikCinematicApp/node_modules/react-native-webview/android/build.gradle"
+        if [ ! -f "$WV_PATH" ]; then
+          echo "❌ WebView build.gradle not found at $WV_PATH"
+          exit 1
+        fi
+        python3 - << 'PY'
+import re, sys
+path = "MikrotikCinematicApp/node_modules/react-native-webview/android/build.gradle"
+content = open(path).read()
+target_ns = 'namespace "com.reactnativecommunity.webview"'
+if target_ns in content:
+    print("✅ Namespace already present (native)")
+    sys.exit(0)
+new_content, n = re.subn(r'(android\s*\{)', r'\1\n    ' + target_ns, content, count=1)
+if n != 1:
+    print("❌ Could not find 'android {' block to inject namespace")
+    sys.exit(1)
+open(path, 'w').write(new_content)
+print("✅ Namespace injected successfully")
+PY
+        echo "--- Post-patch verification ---"
+        grep -q 'namespace "com.reactnativecommunity.webview"' "$WV_PATH" \
+          && echo "✅ Verified in file" \
+          || (echo "❌ Verification failed"; exit 1)
 
     - name: Inject App
       run: |
@@ -30,28 +58,10 @@ jobs:
         cp src/index.js MikrotikCinematicApp/index.js
         cp src/app.json MikrotikCinematicApp/app.json
 
-    - name: Configure Version & Signing
+    - name: Configure Version
       run: |
         cd MikrotikCinematicApp/android/app
         sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" build.gradle
-
-    - name: Patch react-native-webview namespace
-      run: |
-        if [ -f node_modules/react-native-webview/android/build.gradle ]; then
-          python3 -c "
-import re
-path = 'node_modules/react-native-webview/android/build.gradle'
-content = open(path).read()
-if 'namespace' not in content:
-    # إضافة namespace داخل كتلة android
-    content = content.replace('android {', 'android {
-    namespace "com.reactnativecommunity.webview"', 1)
-    open(path, 'w').write(content)
-    print('✅ تم إضافة namespace إلى webview')
-else:
-    print('✅ namespace موجود بالفعل')
-"
-        fi
 
     - name: Build Release APK
       run: |
@@ -64,4 +74,4 @@ else:
       uses: softprops/action-gh-release@v1
       with:
         files: MikrotikCinematicApp/android/app/build/outputs/apk/release/app-release.apk
-        tag_name: v90.0.${{ github.run_number }}
+        tag_name: v100.0.${{ github.run_number }}
