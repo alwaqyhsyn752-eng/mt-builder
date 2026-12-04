@@ -154,37 +154,49 @@ export default function App() {
 
   // الاكتشاف التلقائي للشبكة (يجرب جميع البوابات الشائعة)
   const handleVerify = async () => {
-    setLogs("⏳ جاري فحص الشبكة تلقائياً...");
+    setLogs("⏳ جاري فحص الشبكة والبحث عن t.net...");
     
     // 1. محاولة اكتشاف الرابط عبر نظام أندرويد (Captive Portal)
     try {
       const res = await fetch('http://connectivitycheck.gstatic.com/generate_204');
-      if (res.url && (res.url.includes('/login') || res.url.includes('7.7.7.7') || res.url.includes('10.'))) {
+      if (res.url && (res.url.includes('/login') || res.url.includes('t.net') || res.url.includes('7.7.7.7'))) {
         const urlObj = new URL(res.url);
         const gateway = `${urlObj.protocol}//${urlObj.host}`;
         setUrl(`${gateway}/login`);
-        setLogs(`✅ تم اكتشاف شبكة الهوت سبوت بنجاح!\nالرابط: ${gateway}/login`);
+        setLogs(`✅ تم اكتشاف شبكة الهوت سبوت بنجاح!
+الرابط: ${gateway}/login`);
         return;
       }
     } catch (e) {}
 
-    // 2. فحص العناوين الشائعة، ولكن التأكد من أنها هوت سبوت وليست صفحة مدير!
-    const ips = ['7.7.7.7', '10.0.0.1', '10.5.50.1', '192.168.1.1', '192.168.0.1', '192.168.8.1', '192.168.43.1'];
+    // 2. فحص العناوين الشائعة (بما فيها t.net أولاً)
+    const targets = ['t.net', '7.7.7.7', '10.0.0.1', '10.5.50.1', '192.168.1.1', '192.168.0.1', '192.168.8.1', '192.168.43.1', '192.168.100.1'];
     
-    for (let ip of ips) {
+    for (let target of targets) {
       try {
-        const testUrl = `http://${ip}`;
-        const status = await getStatus(testUrl);
+        const testUrl = target.startsWith('http') ? target : `http://${target}`;
         
-        // إذا رجع JSON يحتوي على logged_in أو uptime فهذا هو الهوت سبوت الحقيقي
+        // فحص إذا كان الرابط يرجع JSON الخاص بالمايكروتك
+        const status = await getStatus(testUrl);
         if (status && (status.logged_in !== undefined || status.uptime !== undefined)) {
           setUrl(`${testUrl}/login`);
-          setLogs(`✅ تم اكتشاف شبكة الهوت سبوت بنجاح!\nالرابط: ${testUrl}/login`);
+          setLogs(`✅ تم اكتشاف شبكة الهوت سبوت بنجاح!
+الرابط: ${testUrl}/login`);
+          return;
+        }
+        
+        // إذا لم يرجع JSON، نتأكد أن صفحة الدخول موجودة فعلاً
+        const loginCheck = await fetch(`${testUrl}/login`, { method: 'HEAD' });
+        if (loginCheck.status === 200 || loginCheck.status === 302 || loginCheck.status === 401) {
+          setUrl(`${testUrl}/login`);
+          setLogs(`✅ تم اكتشاف الرابط تلقائياً!
+الرابط: ${testUrl}/login`);
           return;
         }
       } catch (e) {}
     }
-    setLogs('⚠️ لم يتم اكتشاف رابط الهوت سبوت تلقائياً.\nتأكد من اتصالك بشبكة المايكروتك، أو أدخل الرابط يدوياً (مثال: http://7.7.7.7/login)');
+    setLogs('⚠️ لم يتم اكتشاف الرابط تلقائياً.
+تأكد من اتصالك بشبكة المايكروتك، أو أدخله يدوياً (مثال: http://t.net/login)');
   };
 
   const openBrowser = () => {
