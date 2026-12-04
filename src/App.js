@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { SafeAreaView, Text, View, StyleSheet, TextInput, TouchableOpacity, ScrollView, Slider } from 'react-native';
+import { SafeAreaView, Text, View, StyleSheet, TextInput, TouchableOpacity, ScrollView } from 'react-native';
+import Slider from '@react-native-community/slider';
 
 export default function App() {
   const [url, setUrl] = useState('http://192.168.1.1/login');
