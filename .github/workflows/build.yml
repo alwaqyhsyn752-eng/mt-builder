@@ -31,6 +31,13 @@ jobs:
         cp src/app.json MikrotikCinematicApp/app.json
         sed -i 's/<string name="app_name">MikrotikCinematicApp<\/string>/<string name="app_name">MikroTik Pro<\/string>/' MikrotikCinematicApp/android/app/src/main/res/values/strings.xml
 
+    - name: Fix MinSdkVersion for AsyncStorage
+      run: |
+        # رفع minSdkVersion من 23 إلى 24 لدعم AsyncStorage
+        sed -i 's/minSdkVersion = 23/minSdkVersion = 24/' MikrotikCinematicApp/android/build.gradle
+        sed -i 's/minSdkVersion = 23/minSdkVersion = 24/' MikrotikCinematicApp/android/gradle.properties 2>/dev/null || true
+        grep -n "minSdkVersion" MikrotikCinematicApp/android/build.gradle
+
     - name: Configure VersionCode
       run: |
         cd MikrotikCinematicApp/android/app
@@ -46,4 +53,4 @@ jobs:
       uses: softprops/action-gh-release@v1
       with:
         files: MikrotikCinematicApp/android/app/build/outputs/apk/release/app-release.apk
-        tag_name: v40.0.${{ github.run_number }}
+        tag_name: v50.0.${{ github.run_number }}
