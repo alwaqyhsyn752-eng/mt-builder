@@ -23,18 +23,13 @@ jobs:
         cd MikrotikCinematicApp
         npm install --legacy-peer-deps
 
-    - name: Inject Safe UI
+    - name: Inject Simple UI
       run: |
-        cp android_files/App_safe.js MikrotikCinematicApp/App.js
-        cp android_files/App_safe.js MikrotikCinematicApp/index.js
-        cat > MikrotikCinematicApp/app.json << 'JSON'
-        { "name": "MikrotikCinematicApp", "displayName": "MikroTik Cinematic" }
-        JSON
-        cat > MikrotikCinematicApp/index.js << 'JS'
-        import {AppRegistry} from 'react-native';
-        import App from './App';
-        AppRegistry.registerComponent('MikrotikCinematicApp', () => App);
-        JS
+        cp ui_src/App.js MikrotikCinematicApp/App.js
+        cp ui_src/index.js MikrotikCinematicApp/index.js
+        cp ui_src/app.json MikrotikCinematicApp/app.json
+        # نستخدم توقيع الديبج ليعمل التطبيق بدون مشاكل
+        sed -i 's/signingConfig signingConfigs.debug/signingConfig signingConfigs.debug/' MikrotikCinematicApp/android/app/build.gradle
 
     - name: Build Release APK
       run: |
@@ -42,18 +37,8 @@ jobs:
         chmod +x gradlew
         ./gradlew assembleRelease --no-daemon
 
-    - name: Rename APK
-      run: |
-        mv MikrotikCinematicApp/android/app/build/outputs/apk/release/app-release.apk MikroTik-Safe.apk
-
-    - name: Upload Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: Safe-APK
-        path: MikroTik-Safe.apk
-
     - name: Create Release
       uses: softprops/action-gh-release@v1
       with:
-        files: MikroTik-Safe.apk
-        tag_name: safe-v1.0.${{ github.run_number }}
+        files: MikrotikCinematicApp/android/app/build/outputs/apk/release/app-release.apk
+        tag_name: v1.0.${{ github.run_number }}
