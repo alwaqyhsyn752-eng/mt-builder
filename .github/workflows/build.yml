@@ -1,4 +1,4 @@
-name: Stable Build
+name: Rock Solid Build
 on: [push, workflow_dispatch]
 
 permissions:
@@ -11,32 +11,19 @@ jobs:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v4
       with:
-        node-version: '20'
+        node-version: '18'
     - uses: actions/setup-java@v4
       with:
         distribution: 'temurin'
         java-version: '17'
 
-    - name: Scaffold React Native
+    - name: Scaffold React Native 0.72 (STABLE)
       run: |
-        npx @react-native-community/cli@latest init MikrotikCinematicApp --version 0.74.0 --skip-install --skip-git-init
+        npx @react-native-community/cli@latest init MikrotikCinematicApp --version 0.72.0 --skip-install --skip-git-init
         cd MikrotikCinematicApp
         npm install --legacy-peer-deps
-
-    - name: Fix foojay-resolver Issue
-      run: |
-        cd MikrotikCinematicApp/android
-        echo "=== Before fix ==="
-        cat settings.gradle
-        # ترقية foojay إلى 0.8.0
-        sed -i 's/version "0.5.0"/version "0.8.0"/g' settings.gradle
-        sed -i 's/version "0.4.0"/version "0.8.0"/g' settings.gradle
-        # إذا لم تنجح الترقية، نحذف الإضافة بالكامل
-        if grep -q "foojay-resolver-convention" settings.gradle; then
-          sed -i '/foojay-resolver-convention/d' settings.gradle
-        fi
-        echo "=== After fix ==="
-        cat settings.gradle
+        echo "═══════ settings.gradle content: ═══════"
+        cat android/settings.gradle
 
     - name: Inject App
       run: |
@@ -59,4 +46,4 @@ jobs:
       uses: softprops/action-gh-release@v1
       with:
         files: MikrotikCinematicApp/android/app/build/outputs/apk/release/app-release.apk
-        tag_name: v70.0.${{ github.run_number }}
+        tag_name: v80.0.${{ github.run_number }}
