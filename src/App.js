@@ -18,7 +18,7 @@ const CustomSlider = ({ value, min, max, step, onChange, display }) => (
 );
 
 export default function App() {
-  const [url, setUrl] = useState('http://192.168.1.1/login');
+  const [url, setUrl] = useState('http://t.net/login');
   const [networkName, setNetworkName] = useState('my_network');
   
   const [networkType, setNetworkType] = useState('1');
@@ -33,7 +33,7 @@ export default function App() {
   const [passSuffix, setPassSuffix] = useState('');
   const [passCharSet, setPassCharSet] = useState('1');
   
-  const [attempts, setAttempts] = useState('1000');
+  const [attempts, setAttempts] = useState('10'); // افتراضي 10 للتجربة السريعة
   const [parallel, setParallel] = useState(10);
   const [waitDelay, setWaitDelay] = useState(0.5);
   const [isRelaxMode, setIsRelaxMode] = useState(false);
@@ -170,6 +170,19 @@ export default function App() {
     setShowBrowser(true);
   };
 
+  // 🌟 دالة جديدة لفحص الراوتر
+  const testConnection = async () => {
+    setLogs("⏳ جاري فحص الرابط الحالي...");
+    const baseUrl = url.trim().startsWith('http') ? url.trim().replace('/login', '') : 'http://' + url.trim().replace('/login', '');
+    try {
+      const res = await fetch(baseUrl + STATUS_PATH);
+      const text = await res.text();
+      setLogs(`✅ استجابة الراوتر:\n${text}`);
+    } catch (e) {
+      setLogs(`❌ فشل الاتصال:\n${e.message}`);
+    }
+  };
+
   const startEngine = async () => {
     if (isRunning) return;
     setIsRunning(true); setIsPaused(false); setFoundCards([]); stopRef.current = false; pauseRef.current = false;
@@ -278,7 +291,14 @@ export default function App() {
         </View>
 
         <TouchableOpacity style={styles.btnDev} onPress={() => setShowDevTools(!showDevTools)}><Text style={styles.btnText}>🛠 أدوات المطور</Text></TouchableOpacity>
-        {showDevTools && <View style={styles.cardLog}><Text style={styles.logText}>المحاولات المخزنة: {historyRef.current.size}</Text></View>}
+        {showDevTools && (
+          <View style={styles.cardLog}>
+            <Text style={styles.logText}>المحاولات المخزنة: {historyRef.current.size}</Text>
+            <TouchableOpacity style={[styles.btnVerify, {marginTop: 10, marginRight: 0}]} onPress={testConnection}>
+              <Text style={styles.btnText}>🔍 فحص استجابة الراوتر (JSON)</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
         <View style={styles.cardLog}>
           <Text style={styles.cardTitle}>📋 السجل</Text>
