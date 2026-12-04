@@ -1,4 +1,4 @@
-name: Rock Solid Build
+name: Stable Build
 on: [push, workflow_dispatch]
 
 permissions:
@@ -17,13 +17,11 @@ jobs:
         distribution: 'temurin'
         java-version: '17'
 
-    - name: Scaffold React Native 0.72 (STABLE)
+    - name: Scaffold React Native (Stable Version)
       run: |
-        npx @react-native-community/cli@latest init MikrotikCinematicApp --version 0.72.0 --skip-install --skip-git-init
+        npx react-native@0.72.12 init MikrotikCinematicApp --skip-install --skip-git-init
         cd MikrotikCinematicApp
         npm install --legacy-peer-deps
-        echo "═══════ settings.gradle content: ═══════"
-        cat android/settings.gradle
 
     - name: Inject App
       run: |
@@ -31,7 +29,7 @@ jobs:
         cp src/index.js MikrotikCinematicApp/index.js
         cp src/app.json MikrotikCinematicApp/app.json
 
-    - name: Configure Version
+    - name: Configure Version & Signing
       run: |
         cd MikrotikCinematicApp/android/app
         sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" build.gradle
@@ -46,4 +44,4 @@ jobs:
       uses: softprops/action-gh-release@v1
       with:
         files: MikrotikCinematicApp/android/app/build/outputs/apk/release/app-release.apk
-        tag_name: v80.0.${{ github.run_number }}
+        tag_name: v90.0.${{ github.run_number }}
