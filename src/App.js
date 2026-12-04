@@ -301,7 +301,7 @@ export default function App() {
             </TouchableOpacity>
             <Text style={{ color: '#00E5FF', flex: 1, textAlign: 'right', paddingTop: 8 }}>صفحة الدخول</Text>
           </View>
-          <WebView source={{ uri: browserUrl }} style={{ flex: 1 }} />
+          <WebView source={{ uri: browserUrl }} style={{ flex: 1 }} mixedContentMode="always" javaScriptEnabled={true} domStorageEnabled={true} />
         </SafeAreaView>
       </Modal>
 

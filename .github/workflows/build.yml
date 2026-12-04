@@ -28,15 +28,16 @@ jobs:
       run: |
         set -e
         WV_PATH="MikrotikCinematicApp/node_modules/react-native-webview/android/build.gradle"
-        if [ ! -f "$WV_PATH" ]; then
-          echo "❌ WebView build.gradle not found"
-          exit 1
-        fi
-        if grep -q 'namespace "com.reactnativecommunity.webview"' "$WV_PATH"; then
-          echo "✅ Namespace already present"
-        else
+        if [ -f "$WV_PATH" ] && ! grep -q 'namespace "com.reactnativecommunity.webview"' "$WV_PATH"; then
           sed -i '/android {/a\    namespace "com.reactnativecommunity.webview"' "$WV_PATH"
-          echo "✅ Namespace injected via sed"
+        fi
+
+    - name: Patch AndroidManifest for Cleartext HTTP
+      run: |
+        MANIFEST="MikrotikCinematicApp/android/app/src/main/AndroidManifest.xml"
+        if ! grep -q 'android:usesCleartextTraffic="true"' "$MANIFEST"; then
+          sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
+          echo "✅ Cleartext HTTP enabled"
         fi
 
     - name: Inject App
