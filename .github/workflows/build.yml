@@ -1,4 +1,4 @@
-name: Safe Build
+name: V14 Build
 on: [push, workflow_dispatch]
 
 permissions:
@@ -22,9 +22,9 @@ jobs:
         npx @react-native-community/cli@latest init MikrotikCinematicApp --version 0.74.0 --skip-install --skip-git-init
         cd MikrotikCinematicApp
         npm install --legacy-peer-deps
-        npm install @react-native-community/slider --legacy-peer-deps
+        npm install @react-native-async-storage/async-storage --legacy-peer-deps
 
-    - name: Inject Safe UI
+    - name: Inject UI
       run: |
         cp src/App.js MikrotikCinematicApp/App.js
         cp src/index.js MikrotikCinematicApp/index.js
@@ -40,4 +40,4 @@ jobs:
       uses: softprops/action-gh-release@v1
       with:
         files: MikrotikCinematicApp/android/app/build/outputs/apk/release/app-release.apk
-        tag_name: v3.0.${{ github.run_number }}
+        tag_name: v14.0.${{ github.run_number }}
