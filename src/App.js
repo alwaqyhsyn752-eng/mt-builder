@@ -33,7 +33,7 @@ export default function App() {
   const [passSuffix, setPassSuffix] = useState('');
   const [passCharSet, setPassCharSet] = useState('1');
   
-  const [attempts, setAttempts] = useState('10'); // افتراضي 10 للتجربة السريعة
+  const [attempts, setAttempts] = useState('10');
   const [parallel, setParallel] = useState(10);
   const [waitDelay, setWaitDelay] = useState(0.5);
   const [isRelaxMode, setIsRelaxMode] = useState(false);
@@ -170,7 +170,6 @@ export default function App() {
     setShowBrowser(true);
   };
 
-  // 🌟 دالة جديدة لفحص الراوتر
   const testConnection = async () => {
     setLogs("⏳ جاري فحص الرابط الحالي...");
     const baseUrl = url.trim().startsWith('http') ? url.trim().replace('/login', '') : 'http://' + url.trim().replace('/login', '');
@@ -181,6 +180,16 @@ export default function App() {
     } catch (e) {
       setLogs(`❌ فشل الاتصال:\n${e.message}`);
     }
+  };
+
+  // 🌟 دالة مسح السجل
+  const clearHistory = () => {
+    historyRef.current.clear();
+    totalAttemptsRef.current = 0;
+    setFoundCards([]);
+    setLast8([]);
+    setProgress(0);
+    setLogs('تم مسح جميع البيانات والمحاولات بنجاح. جاهز للبدء من الصفر.');
   };
 
   const startEngine = async () => {
@@ -274,6 +283,11 @@ export default function App() {
           <TouchableOpacity style={[styles.btn, styles.btnStart]} onPress={startEngine} disabled={isRunning}><Text style={styles.btnText}>▶ ابدأ</Text></TouchableOpacity>
           <TouchableOpacity style={[styles.btn, styles.btnPause]} onPress={() => { setIsPaused(!isPaused); pauseRef.current = !isPaused; }} disabled={!isRunning}><Text style={styles.btnText}>{isPaused ? '▶ استئناف' : '⏸ إيقاف'}</Text></TouchableOpacity>
           <TouchableOpacity style={[styles.btn, styles.btnStop]} onPress={() => { stopRef.current = true; setIsRunning(false); }} disabled={!isRunning}><Text style={styles.btnText}>⏹ إنهاء</Text></TouchableOpacity>
+        </View>
+
+        {/* 🌟 زر مسح السجل الجديد */}
+        <View style={styles.row}>
+          <TouchableOpacity style={[styles.btn, {backgroundColor: '#FF5722'}]} onPress={clearHistory}><Text style={styles.btnText}>🗑 مسح السجل والبيانات</Text></TouchableOpacity>
         </View>
 
         <View style={styles.progressBg}><View style={[styles.progressFill, {width: `${progress}%`}]} /></View>
