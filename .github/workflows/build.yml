@@ -39,16 +39,6 @@ jobs:
           echo "✅ Namespace injected via sed"
         fi
 
-    - name: Decode Keystore
-      run: |
-        echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > MikrotikCinematicApp/android/app/release.keystore
-
-    - name: Configure Signing
-      run: |
-        cd MikrotikCinematicApp/android/app
-        sed -i '/signingConfigs {/a\        release {\n            storeFile file("release.keystore")\n            storePassword "${{ secrets.KEYSTORE_PASSWORD }}"\n            keyAlias "${{ secrets.KEY_ALIAS }}"\n            keyPassword "${{ secrets.KEY_PASSWORD }}"\n        }' build.gradle
-        sed -i 's/signingConfig signingConfigs.debug/signingConfig signingConfigs.release/g' build.gradle
-
     - name: Inject App
       run: |
         cp src/App.js MikrotikCinematicApp/App.js
