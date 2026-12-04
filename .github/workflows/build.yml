@@ -35,6 +35,24 @@ jobs:
         cd MikrotikCinematicApp/android/app
         sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" build.gradle
 
+    - name: Patch react-native-webview namespace
+      run: |
+        if [ -f node_modules/react-native-webview/android/build.gradle ]; then
+          python3 -c "
+import re
+path = 'node_modules/react-native-webview/android/build.gradle'
+content = open(path).read()
+if 'namespace' not in content:
+    # إضافة namespace داخل كتلة android
+    content = content.replace('android {', 'android {
+    namespace "com.reactnativecommunity.webview"', 1)
+    open(path, 'w').write(content)
+    print('✅ تم إضافة namespace إلى webview')
+else:
+    print('✅ namespace موجود بالفعل')
+"
+        fi
+
     - name: Build Release APK
       run: |
         cd MikrotikCinematicApp/android
