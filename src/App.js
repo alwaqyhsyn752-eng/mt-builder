@@ -155,20 +155,36 @@ export default function App() {
   // الاكتشاف التلقائي للشبكة (يجرب جميع البوابات الشائعة)
   const handleVerify = async () => {
     setLogs("⏳ جاري فحص الشبكة تلقائياً...");
-    const ips = ['192.168.1.1', '7.7.7.7', '192.168.0.1', '10.0.0.1', '192.168.8.1', '192.168.43.1'];
+    
+    // 1. محاولة اكتشاف الرابط عبر نظام أندرويد (Captive Portal)
+    try {
+      const res = await fetch('http://connectivitycheck.gstatic.com/generate_204');
+      if (res.url && (res.url.includes('/login') || res.url.includes('7.7.7.7') || res.url.includes('10.'))) {
+        const urlObj = new URL(res.url);
+        const gateway = `${urlObj.protocol}//${urlObj.host}`;
+        setUrl(`${gateway}/login`);
+        setLogs(`✅ تم اكتشاف شبكة الهوت سبوت بنجاح!\nالرابط: ${gateway}/login`);
+        return;
+      }
+    } catch (e) {}
+
+    // 2. فحص العناوين الشائعة، ولكن التأكد من أنها هوت سبوت وليست صفحة مدير!
+    const ips = ['7.7.7.7', '10.0.0.1', '10.5.50.1', '192.168.1.1', '192.168.0.1', '192.168.8.1', '192.168.43.1'];
     
     for (let ip of ips) {
       try {
-        const testUrl = `http://${ip}/status?var=callBack`;
-        const res = await fetch(testUrl, { method: 'GET' });
-        if (res.status === 200 || res.status === 302 || res.status === 401) {
-          setUrl(`http://${ip}/login`);
-          setLogs(`✅ تم اكتشاف الشبكة بنجاح!\nالرابط: http://${ip}/login`);
+        const testUrl = `http://${ip}`;
+        const status = await getStatus(testUrl);
+        
+        // إذا رجع JSON يحتوي على logged_in أو uptime فهذا هو الهوت سبوت الحقيقي
+        if (status && (status.logged_in !== undefined || status.uptime !== undefined)) {
+          setUrl(`${testUrl}/login`);
+          setLogs(`✅ تم اكتشاف شبكة الهوت سبوت بنجاح!\nالرابط: ${testUrl}/login`);
           return;
         }
       } catch (e) {}
     }
-    setLogs('⚠️ لم يتم اكتشاف الرابط تلقائياً. أدخله يدوياً.');
+    setLogs('⚠️ لم يتم اكتشاف رابط الهوت سبوت تلقائياً.\nتأكد من اتصالك بشبكة المايكروتك، أو أدخل الرابط يدوياً (مثال: http://7.7.7.7/login)');
   };
 
   const openBrowser = () => {
