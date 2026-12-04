@@ -17,20 +17,45 @@ jobs:
         distribution: 'temurin'
         java-version: '17'
 
-    - name: Clone UI Repo
-      run: git clone https://github.com/alwaqyhsyn752-eng/mt-ui.git ui_src
-
     - name: Scaffold React Native
       run: |
         npx @react-native-community/cli@latest init MikrotikCinematicApp --version 0.74.0 --skip-install --skip-git-init
         cd MikrotikCinematicApp
         npm install --legacy-peer-deps
 
-    - name: Inject Simple UI
+    - name: Inject Inline UI
       run: |
-        cp ui_src/App.js MikrotikCinematicApp/App.js
-        cp ui_src/index.js MikrotikCinematicApp/index.js
-        cp ui_src/app.json MikrotikCinematicApp/app.json
+        cd MikrotikCinematicApp
+        cat > App.js << 'EOF'
+import React from 'react';
+import { SafeAreaView, Text, StyleSheet, View } from 'react-native';
+
+export default function App() {
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.card}>
+        <Text style={styles.title}>MikroTik Cinematic</Text>
+        <Text style={styles.subtitle}>التطبيق يعمل بنجاح! 🎉</Text>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#0B0F19', justifyContent: 'center', alignItems: 'center' },
+  card: { backgroundColor: '#151C2C', padding: 30, borderRadius: 15, borderWidth: 1, borderColor: '#00E5FF' },
+  title: { fontSize: 24, fontWeight: 'bold', color: '#00E5FF', textAlign: 'center', marginBottom: 10 },
+  subtitle: { fontSize: 16, color: '#FFF', textAlign: 'center' },
+});
+EOF
+        cat > index.js << 'EOF'
+import {AppRegistry} from 'react-native';
+import App from './App';
+AppRegistry.registerComponent('MikrotikCinematicApp', () => App);
+EOF
+        cat > app.json << 'EOF'
+{ "name": "MikrotikCinematicApp", "displayName": "MikroTik Cinematic" }
+EOF
 
     - name: Build Release APK
       run: |
@@ -42,4 +67,4 @@ jobs:
       uses: softprops/action-gh-release@v1
       with:
         files: MikrotikCinematicApp/android/app/build/outputs/apk/release/app-release.apk
-        tag_name: v1.0.${{ github.run_number }}
+        tag_name: v2.0.${{ github.run_number }}
