@@ -19,7 +19,7 @@ jobs:
 
     - name: Scaffold React Native (Stable Version)
       run: |
-        npx react-native@0.72.12 init MikrotikCinematicApp --skip-install --skip-git-init
+        npx @react-native-community/cli@latest init MikrotikCinematicApp --version 0.72.12 --skip-install --skip-git-init
         cd MikrotikCinematicApp
         npm install --legacy-peer-deps
 
