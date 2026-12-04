@@ -17,6 +17,9 @@ jobs:
         distribution: 'temurin'
         java-version: '17'
 
+    - name: Clone UI Repo
+      run: git clone https://github.com/alwaqyhsyn752-eng/mt-ui.git ui_src
+
     - name: Scaffold React Native
       run: |
         npx @react-native-community/cli@latest init MikrotikCinematicApp --version 0.74.0 --skip-install --skip-git-init
@@ -28,8 +31,6 @@ jobs:
         cp ui_src/App.js MikrotikCinematicApp/App.js
         cp ui_src/index.js MikrotikCinematicApp/index.js
         cp ui_src/app.json MikrotikCinematicApp/app.json
-        # نستخدم توقيع الديبج ليعمل التطبيق بدون مشاكل
-        sed -i 's/signingConfig signingConfigs.debug/signingConfig signingConfigs.debug/' MikrotikCinematicApp/android/app/build.gradle
 
     - name: Build Release APK
       run: |
