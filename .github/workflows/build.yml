@@ -22,6 +22,7 @@ jobs:
         npx @react-native-community/cli@latest init MikrotikCinematicApp --version 0.72.12 --skip-install --skip-git-init
         cd MikrotikCinematicApp
         npm install --legacy-peer-deps
+        npm install react-native-webview --legacy-peer-deps
 
     - name: Inject App
       run: |
