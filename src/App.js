@@ -156,47 +156,38 @@ export default function App() {
   const handleVerify = async () => {
     setLogs("⏳ جاري فحص الشبكة والبحث عن t.net...");
     
-    // 1. محاولة اكتشاف الرابط عبر نظام أندرويد (Captive Portal)
     try {
       const res = await fetch('http://connectivitycheck.gstatic.com/generate_204');
       if (res.url && (res.url.includes('/login') || res.url.includes('t.net') || res.url.includes('7.7.7.7'))) {
         const urlObj = new URL(res.url);
         const gateway = `${urlObj.protocol}//${urlObj.host}`;
         setUrl(`${gateway}/login`);
-        setLogs(`✅ تم اكتشاف شبكة الهوت سبوت بنجاح!
-الرابط: ${gateway}/login`);
+        setLogs(`✅ تم اكتشاف شبكة الهوت سبوت بنجاح!\nالرابط: ${gateway}/login`);
         return;
       }
     } catch (e) {}
 
-    // 2. فحص العناوين الشائعة (بما فيها t.net أولاً)
     const targets = ['t.net', '7.7.7.7', '10.0.0.1', '10.5.50.1', '192.168.1.1', '192.168.0.1', '192.168.8.1', '192.168.43.1', '192.168.100.1'];
     
     for (let target of targets) {
       try {
         const testUrl = target.startsWith('http') ? target : `http://${target}`;
-        
-        // فحص إذا كان الرابط يرجع JSON الخاص بالمايكروتك
         const status = await getStatus(testUrl);
         if (status && (status.logged_in !== undefined || status.uptime !== undefined)) {
           setUrl(`${testUrl}/login`);
-          setLogs(`✅ تم اكتشاف شبكة الهوت سبوت بنجاح!
-الرابط: ${testUrl}/login`);
+          setLogs(`✅ تم اكتشاف شبكة الهوت سبوت بنجاح!\nالرابط: ${testUrl}/login`);
           return;
         }
-        
-        // إذا لم يرجع JSON، نتأكد أن صفحة الدخول موجودة فعلاً
         const loginCheck = await fetch(`${testUrl}/login`, { method: 'HEAD' });
         if (loginCheck.status === 200 || loginCheck.status === 302 || loginCheck.status === 401) {
           setUrl(`${testUrl}/login`);
-          setLogs(`✅ تم اكتشاف الرابط تلقائياً!
-الرابط: ${testUrl}/login`);
+          setLogs(`✅ تم اكتشاف الرابط تلقائياً!\nالرابط: ${testUrl}/login`);
           return;
         }
       } catch (e) {}
     }
-    setLogs('⚠️ لم يتم اكتشاف الرابط تلقائياً.
-تأكد من اتصالك بشبكة المايكروتك، أو أدخله يدوياً (مثال: http://t.net/login)');
+    setLogs('⚠️ لم يتم اكتشاف الرابط تلقائياً.\nتأكد من اتصالك بشبكة المايكروتك، أو أدخله يدوياً (مثال: http://t.net/login)');
+  };
   };
 
   const openBrowser = () => {
