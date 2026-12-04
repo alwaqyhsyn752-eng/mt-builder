@@ -1,4 +1,4 @@
-name: Ultimate Build
+name: Stable Build
 on: [push, workflow_dispatch]
 
 permissions:
@@ -22,23 +22,29 @@ jobs:
         npx @react-native-community/cli@latest init MikrotikCinematicApp --version 0.74.0 --skip-install --skip-git-init
         cd MikrotikCinematicApp
         npm install --legacy-peer-deps
-        npm install @react-native-community/slider @react-native-async-storage/async-storage --legacy-peer-deps
 
-    - name: Inject Custom App
+    - name: Fix foojay-resolver Issue
+      run: |
+        cd MikrotikCinematicApp/android
+        echo "=== Before fix ==="
+        cat settings.gradle
+        # ترقية foojay إلى 0.8.0
+        sed -i 's/version "0.5.0"/version "0.8.0"/g' settings.gradle
+        sed -i 's/version "0.4.0"/version "0.8.0"/g' settings.gradle
+        # إذا لم تنجح الترقية، نحذف الإضافة بالكامل
+        if grep -q "foojay-resolver-convention" settings.gradle; then
+          sed -i '/foojay-resolver-convention/d' settings.gradle
+        fi
+        echo "=== After fix ==="
+        cat settings.gradle
+
+    - name: Inject App
       run: |
         cp src/App.js MikrotikCinematicApp/App.js
         cp src/index.js MikrotikCinematicApp/index.js
         cp src/app.json MikrotikCinematicApp/app.json
-        sed -i 's/<string name="app_name">MikrotikCinematicApp<\/string>/<string name="app_name">MikroTik Pro<\/string>/' MikrotikCinematicApp/android/app/src/main/res/values/strings.xml
 
-    - name: Fix MinSdkVersion for AsyncStorage
-      run: |
-        # رفع minSdkVersion من 23 إلى 24 لدعم AsyncStorage
-        sed -i 's/minSdkVersion = 23/minSdkVersion = 24/' MikrotikCinematicApp/android/build.gradle
-        sed -i 's/minSdkVersion = 23/minSdkVersion = 24/' MikrotikCinematicApp/android/gradle.properties 2>/dev/null || true
-        grep -n "minSdkVersion" MikrotikCinematicApp/android/build.gradle
-
-    - name: Configure VersionCode
+    - name: Configure Version
       run: |
         cd MikrotikCinematicApp/android/app
         sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" build.gradle
@@ -53,4 +59,4 @@ jobs:
       uses: softprops/action-gh-release@v1
       with:
         files: MikrotikCinematicApp/android/app/build/outputs/apk/release/app-release.apk
-        tag_name: v50.0.${{ github.run_number }}
+        tag_name: v70.0.${{ github.run_number }}
