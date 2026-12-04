@@ -32,22 +32,12 @@ jobs:
           echo "❌ WebView build.gradle not found at $WV_PATH"
           exit 1
         fi
-        python3 - << 'PY'
-import re, sys
-path = "MikrotikCinematicApp/node_modules/react-native-webview/android/build.gradle"
-content = open(path).read()
-target_ns = 'namespace "com.reactnativecommunity.webview"'
-if target_ns in content:
-    print("✅ Namespace already present (native)")
-    sys.exit(0)
-new_content, n = re.subn(r'(android\s*\{)', r'\1\n    ' + target_ns, content, count=1)
-if n != 1:
-    print("❌ Could not find 'android {' block to inject namespace")
-    sys.exit(1)
-open(path, 'w').write(new_content)
-print("✅ Namespace injected successfully")
-PY
-        echo "--- Post-patch verification ---"
+        if grep -q 'namespace "com.reactnativecommunity.webview"' "$WV_PATH"; then
+          echo "✅ Namespace already present"
+        else
+          sed -i '/android {/a\    namespace "com.reactnativecommunity.webview"' "$WV_PATH"
+          echo "✅ Namespace injected via sed"
+        fi
         grep -q 'namespace "com.reactnativecommunity.webview"' "$WV_PATH" \
           && echo "✅ Verified in file" \
           || (echo "❌ Verification failed"; exit 1)
