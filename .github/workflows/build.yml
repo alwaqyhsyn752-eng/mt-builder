@@ -1,4 +1,4 @@
-name: V14 Build
+name: Ultimate Build
 on: [push, workflow_dispatch]
 
 permissions:
@@ -22,13 +22,29 @@ jobs:
         npx @react-native-community/cli@latest init MikrotikCinematicApp --version 0.74.0 --skip-install --skip-git-init
         cd MikrotikCinematicApp
         npm install --legacy-peer-deps
-        npm install @react-native-async-storage/async-storage --legacy-peer-deps
+        npm install @react-native-community/slider @react-native-async-storage/async-storage react-native-background-timer react-native-notifications --legacy-peer-deps
 
-    - name: Inject UI
+    - name: Setup App Icon & Name
       run: |
-        cp src/App.js MikrotikCinematicApp/App.js
-        cp src/index.js MikrotikCinematicApp/index.js
-        cp src/app.json MikrotikCinematicApp/app.json
+        cd MikrotikCinematicApp
+        sed -i 's/<string name="app_name">MikrotikCinematicApp<\/string>/<string name="app_name">MikroTik Pro<\/string>/' android/app/src/main/res/values/strings.xml
+
+    - name: Inject Custom App & Permissions
+      run: |
+        cd MikrotikCinematicApp
+        cp ../src/App.js App.js
+        cp ../src/index.js index.js
+        cp ../src/app.json app.json
+        # إضافة صلاحيات الإشعارات والعمل بالخلفية
+        sed -i 's/<uses-permission android:name="android.permission.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" \/>\n    <uses-permission android:name="android.permission.WAKE_LOCK" \/>/' android/app/src/main/AndroidManifest.xml
+
+    - name: Configure VersionCode & Release Signing
+      run: |
+        cd MikrotikCinematicApp/android/app
+        # زيادة رقم الإصدار تلقائياً للتحديث دون مسح
+        sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" build.gradle
+        # استخدام مفتاح الديبج ليعمل بدون مشاكل
+        sed -i 's/signingConfig signingConfigs.debug/signingConfig signingConfigs.debug/' build.gradle
 
     - name: Build Release APK
       run: |
@@ -40,4 +56,4 @@ jobs:
       uses: softprops/action-gh-release@v1
       with:
         files: MikrotikCinematicApp/android/app/build/outputs/apk/release/app-release.apk
-        tag_name: v14.0.${{ github.run_number }}
+        tag_name: v30.0.${{ github.run_number }}
