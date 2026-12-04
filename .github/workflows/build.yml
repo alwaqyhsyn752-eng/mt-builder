@@ -40,6 +40,48 @@ jobs:
           echo "✅ Cleartext HTTP enabled"
         fi
 
+    - name: Generate App Icons (Cinematic)
+      run: |
+        pip install Pillow
+        python3 -c "
+from PIL import Image, ImageDraw
+import os
+
+def create_icon(size, path):
+    img = Image.new('RGBA', (size, size), (11, 15, 25, 255)) # #0B0F19
+    draw = ImageDraw.Draw(img)
+    center = size // 2
+    radius = int(size * 0.35)
+
+    # Glowing ring
+    for r in range(radius + int(size*0.05), radius, -1):
+        alpha = int(255 * (1 - (r - radius) / (size*0.05)))
+        draw.ellipse([center-r, center-r, center+r, center+r], outline=(0, 229, 255, alpha), width=max(1, size//32))
+    
+    # Solid ring
+    draw.ellipse([center-radius, center-radius, center+radius, center+radius], outline=(0, 229, 255, 255), width=max(2, int(size*0.04)))
+
+    # Lightning Bolt (Green)
+    bolt_points = [
+        (center + int(size*0.05), center - int(size*0.22)),
+        (center - int(size*0.12), center + int(size*0.02)),
+        (center - int(size*0.02), center + int(size*0.02)),
+        (center - int(size*0.05), center + int(size*0.22)),
+        (center + int(size*0.12), center - int(size*0.02)),
+        (center + int(size*0.02), center - int(size*0.02))
+    ]
+    draw.polygon(bolt_points, fill=(0, 230, 118, 255))
+    img.save(path)
+
+sizes = {'hdpi': 72, 'mdpi': 48, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
+for dpi, size in sizes.items():
+    dir_path = f'MikrotikCinematicApp/android/app/src/main/res/mipmap-{dpi}'
+    os.makedirs(dir_path, exist_ok=True)
+    create_icon(size, f'{dir_path}/ic_launcher.png')
+    create_icon(size, f'{dir_path}/ic_launcher_round.png')
+print('✅ Custom Cinematic Icons Generated')
+"
+
     - name: Inject App
       run: |
         cp src/App.js MikrotikCinematicApp/App.js
