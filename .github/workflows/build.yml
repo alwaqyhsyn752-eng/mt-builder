@@ -31,7 +31,9 @@ jobs:
           sed -i '/android {/a\    namespace "com.reactnativecommunity.webview"' "$WV_PATH"
         fi
         MANIFEST="MikrotikCinematicApp/android/app/src/main/AndroidManifest.xml"
-        if ! grep -q 'android:usesCleartextTraffic="true"' "$MANIFEST"; then
+        if ! grep -q "android:usesCleartextTraffic=\"true\"" "$MANIFEST"; then
+          sed -i "s/<uses-permission /if ! grep -q 'android:usesCleartextTraffic="true"' "$MANIFEST"; then
+    <uses-permission android:name=\"android.permission.VIBRATE\" />/" "$MANIFEST"
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
         fi
 
