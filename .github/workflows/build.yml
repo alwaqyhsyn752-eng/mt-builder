@@ -43,17 +43,31 @@ jobs:
       run: |
         echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > MikrotikCinematicApp/android/app/release.keystore
 
-    - name: Patch Signing Config (Python Safe)
+    - name: Patch Signing Config (Bulletproof Python)
       run: |
-        cd MikrotikCinematicApp/android/app
-        python3 -c "
+        python3 << 'PYEOF'
         import re
-        content = open('build.gradle').read()
-        if 'release {' not in content:
-            content = re.sub(r'(signingConfigs\s*\{)', r'\1\n        release {\n            storeFile file(\"release.keystore\")\n            storePassword \"mikrotik123\"\n            keyAlias \"mikrotik\"\n            keyPassword \"mikrotik123\"\n        }', content, count=1)
-        content = content.replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.release')
-        open('build.gradle', 'w').write(content)
-        "
+        path = 'MikrotikCinematicApp/android/app/build.gradle'
+        with open(path, 'r') as f:
+            content = f.read()
+        
+        release_block = """
+                release {
+                    storeFile file('release.keystore')
+                    storePassword 'mikrotik123'
+                    keyAlias 'mikrotik'
+                    keyPassword 'mikrotik123'
+                }
+        """
+        if 'release.keystore' not in content:
+            content = content.replace('signingConfigs {', 'signingConfigs {' + release_block)
+        
+        content = re.sub(r'(release\s*\{[^}]*?)signingConfig signingConfigs\.debug', r'\1signingConfig signingConfigs.release', content, flags=re.DOTALL)
+        
+        with open(path, 'w') as f:
+            f.write(content)
+        print("✅ Patched build.gradle successfully")
+        PYEOF
 
     - name: Inject App
       run: |
