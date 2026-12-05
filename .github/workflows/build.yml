@@ -35,9 +35,13 @@ jobs:
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
         fi
 
-    - name: Decode Keystore
+    - name: Decode Keystore & Verify
       run: |
-        echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > MikrotikCinematicApp/android/app/release.keystore
+        B64="${{ secrets.KEYSTORE_BASE64 }}"
+        echo "طول النص المستلم من GitHub هو: ${#B64} حرف"
+        echo "$B64" | base64 -d > MikrotikCinematicApp/android/app/release.keystore
+        echo "--- محاولة فتح المفتاح في GitHub ---"
+        keytool -list -keystore MikrotikCinematicApp/android/app/release.keystore -storepass 'mikrotik123' || (echo '❌ خطأ: كلمة المرور غير صحيحة في GitHub!' && exit 1)
 
     - name: Patch Signing Config (Bulletproof Python)
       run: |
