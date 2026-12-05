@@ -39,11 +39,26 @@ jobs:
       run: |
         echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > MikrotikCinematicApp/android/app/release.keystore
 
-    - name: Patch Signing Config (Safe Bash+SED)
+    - name: Patch Signing Config (Bulletproof Python)
       run: |
         cd MikrotikCinematicApp/android/app
-        sed -i "/signingConfigs {/a\        release {\n            storeFile file('release.keystore')\n            storePassword 'mikrotik123'\n            keyAlias 'mikrotik'\n            keyPassword 'mikrotik123'\n        }" build.gradle
-        sed -i "s/signingConfig signingConfigs.debug/signingConfig signingConfigs.release/g" build.gradle
+        python3 << 'PYEOF'
+        path = 'build.gradle'
+        with open(path) as f: content = f.read()
+        release_block = """
+                release {
+                    storeFile file('release.keystore')
+                    storePassword 'mikrotik123'
+                    keyAlias 'mikrotik'
+                    keyPassword 'mikrotik123'
+                }
+        """
+        if 'release.keystore' not in content:
+            content = content.replace('signingConfigs {', 'signingConfigs {' + release_block, 1)
+        content = content.replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.release')
+        open(path, 'w').write(content)
+        PYEOF
+        grep -q "storePassword 'mikrotik123'" build.gradle && echo "✅ Patched successfully" || (echo "❌ Patch failed"; exit 1)
 
     - name: Inject App
       run: |
