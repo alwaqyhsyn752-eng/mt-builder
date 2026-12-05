@@ -39,11 +39,19 @@ jobs:
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
         fi
 
-    - name: Decode Keystore
+    - name: Decode and Validate Keystore
       run: |
         echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > MikrotikCinematicApp/android/app/release.keystore
+        echo "--- التحقق من صحة المفتاح ---"
+        keytool -list -v -keystore MikrotikCinematicApp/android/app/release.keystore -alias mikrotik -storepass "${{ secrets.KEYSTORE_PASSWORD }}" > /dev/null 2>&1
+        if [ $? -ne 0 ]; then
+          echo "❌ خطأ: ملف المفتاح تالف أو كلمة المرور غير صحيحة!"
+          echo "تأكد من إعادة نسخ Base64 إلى GitHub Secrets بشكل صحيح."
+          exit 1
+        fi
+        echo "✅ المفتاح سليم 100%"
 
-    - name: Patch Signing Config (Bulletproof Python)
+    - name: Patch Signing Config (Python Safe)
       run: |
         python3 << 'PYEOF'
         import re
@@ -54,9 +62,9 @@ jobs:
         release_block = """
                 release {
                     storeFile file('release.keystore')
-                    storePassword 'mikrotik123'
-                    keyAlias 'mikrotik'
-                    keyPassword 'mikrotik123'
+                    storePassword '${{ secrets.KEYSTORE_PASSWORD }}'
+                    keyAlias '${{ secrets.KEY_ALIAS }}'
+                    keyPassword '${{ secrets.KEY_PASSWORD }}'
                 }
         """
         if 'release.keystore' not in content:
