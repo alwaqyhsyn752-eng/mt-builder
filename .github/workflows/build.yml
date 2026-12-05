@@ -31,11 +31,15 @@ jobs:
           sed -i '/android {/a\    namespace "com.reactnativecommunity.webview"' "$WV_PATH"
         fi
         MANIFEST="MikrotikCinematicApp/android/app/src/main/AndroidManifest.xml"
-        if ! grep -q "android:usesCleartextTraffic=\"true\"" "$MANIFEST"; then
-          sed -i "s/<uses-permission /if ! grep -q 'android:usesCleartextTraffic="true"' "$MANIFEST"; then
-    <uses-permission android:name=\"android.permission.VIBRATE\" />/" "$MANIFEST"
+        if ! grep -q 'android:usesCleartextTraffic="true"' "$MANIFEST"; then
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
         fi
+
+    - name: Change Package Name (Bypass Signature Issue)
+      run: |
+        cd MikrotikCinematicApp/android/app
+        # تغيير اسم الحزمة ديناميكياً في كل بناء ليعتبره الهاتف تطبيقاً جديداً
+        sed -i "s/applicationId \"com.mikrotikcinematicapp\"/applicationId \"com.mikrotik.v${{ github.run_number }}\"/" build.gradle
 
     - name: Generate App Icons (Cinematic)
       run: |
@@ -70,31 +74,6 @@ jobs:
             create_icon(size, f'{dir_path}/ic_launcher_round.png')
         PY_SCRIPT
         python3 icon_gen.py
-
-    - name: Decode Keystore
-      run: |
-        echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > MikrotikCinematicApp/android/app/release.keystore
-
-    - name: Configure Signing (Bulletproof)
-      run: |
-        cd MikrotikCinematicApp/android/app
-        python3 << 'PYEOF'
-        import re
-        path = 'build.gradle'
-        with open(path, 'r') as f: content = f.read()
-        release_block = """
-                release {
-                    storeFile file('release.keystore')
-                    storePassword 'mikrotik123'
-                    keyAlias 'mikrotik'
-                    keyPassword 'mikrotik123'
-                }
-        """
-        if 'release.keystore' not in content:
-            content = re.sub(r'(signingConfigs\s*\{)', r'\1' + release_block, content, count=1)
-        content = content.replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.release')
-        with open(path, 'w') as f: f.write(content)
-        PYEOF
 
     - name: Inject App
       run: |
