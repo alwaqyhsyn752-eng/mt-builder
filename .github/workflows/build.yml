@@ -24,49 +24,26 @@ jobs:
         npm install --legacy-peer-deps
         npm install react-native-webview@13.6.4 --legacy-peer-deps
 
-    - name: Patch WebView & Manifest & Package Name
+    - name: Patch WebView & Manifest
       run: |
         WV_PATH="MikrotikCinematicApp/node_modules/react-native-webview/android/build.gradle"
         if [ -f "$WV_PATH" ] && ! grep -q 'namespace "com.reactnativecommunity.webview"' "$WV_PATH"; then
           sed -i '/android {/a\    namespace "com.reactnativecommunity.webview"' "$WV_PATH"
         fi
-        
         MANIFEST="MikrotikCinematicApp/android/app/src/main/AndroidManifest.xml"
         if ! grep -q 'android:usesCleartextTraffic="true"' "$MANIFEST"; then
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
         fi
-        
-        # تغيير اسم الحزمة لتجنب مشكلة التثبيت
-        sed -i 's/applicationId "com.mikrotikcinematicapp"/applicationId "com.mikrotikcinematicapp.v2"/' MikrotikCinematicApp/android/app/build.gradle
 
     - name: Decode Keystore
       run: |
         echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > MikrotikCinematicApp/android/app/release.keystore
 
-    - name: Patch Signing (Bulletproof Python)
+    - name: Patch Signing Config (Safe Bash+SED)
       run: |
-        python3 << 'PYEOF'
-        import re
-        path = 'MikrotikCinematicApp/android/app/build.gradle'
-        with open(path, 'r') as f:
-            content = f.read()
-        
-        release_block = """
-                release {
-                    storeFile file('release.keystore')
-                    storePassword 'mikrotik123'
-                    keyAlias 'mikrotik'
-                    keyPassword 'mikrotik123'
-                }
-        """
-        if 'release.keystore' not in content:
-            content = content.replace('signingConfigs {', 'signingConfigs {' + release_block)
-        
-        content = re.sub(r'(release\s*\{[^}]*?)signingConfig signingConfigs\.debug', r'\1signingConfig signingConfigs.release', content, flags=re.DOTALL)
-        with open(path, 'w') as f:
-            f.write(content)
-        print("✅ Patched build.gradle successfully")
-        PYEOF
+        cd MikrotikCinematicApp/android/app
+        sed -i "/signingConfigs {/a\        release {\n            storeFile file('release.keystore')\n            storePassword 'mikrotik123'\n            keyAlias 'mikrotik'\n            keyPassword 'mikrotik123'\n        }" build.gradle
+        sed -i "s/signingConfig signingConfigs.debug/signingConfig signingConfigs.release/g" build.gradle
 
     - name: Inject App
       run: |
