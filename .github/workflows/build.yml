@@ -43,19 +43,17 @@ jobs:
       run: |
         echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > MikrotikCinematicApp/android/app/release.keystore
 
-    - name: Patch Signing Config
+    - name: Patch Signing Config (Python Safe)
       run: |
         cd MikrotikCinematicApp/android/app
-        if ! grep -q "release.keystore" build.gradle; then
-          sed -i "/signingConfigs {/a\\
-                release {\\
-                    storeFile file('release.keystore')\\
-                    storePassword 'mikrotik123'\\
-                    keyAlias 'mikrotik'\\
-                    keyPassword 'mikrotik123'\\
-                }" build.gradle
-          sed -i "s/signingConfig signingConfigs.debug/signingConfig signingConfigs.release/g" build.gradle
-        fi
+        python3 -c "
+        import re
+        content = open('build.gradle').read()
+        if 'release {' not in content:
+            content = re.sub(r'(signingConfigs\s*\{)', r'\1\n        release {\n            storeFile file(\"release.keystore\")\n            storePassword \"mikrotik123\"\n            keyAlias \"mikrotik\"\n            keyPassword \"mikrotik123\"\n        }', content, count=1)
+        content = content.replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.release')
+        open('build.gradle', 'w').write(content)
+        "
 
     - name: Inject App
       run: |
