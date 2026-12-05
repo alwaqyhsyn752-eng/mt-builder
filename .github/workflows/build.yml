@@ -35,13 +35,30 @@ jobs:
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
         fi
 
-    - name: Decode Keystore & Verify
+    - name: Decode Keystore
       run: |
-        B64="${{ secrets.KEYSTORE_BASE64 }}"
-        echo "طول النص المستلم من GitHub هو: ${#B64} حرف"
-        echo "$B64" | base64 -d > MikrotikCinematicApp/android/app/release.keystore
-        echo "--- محاولة فتح المفتاح في GitHub ---"
-        keytool -list -keystore MikrotikCinematicApp/android/app/release.keystore -storepass 'mikrotik123' || (echo '❌ خطأ: كلمة المرور غير صحيحة في GitHub!' && exit 1)
+        echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > MikrotikCinematicApp/android/app/release.keystore
+
+    - name: Patch Signing Config (Bulletproof Python)
+      run: |
+        cd MikrotikCinematicApp/android/app
+        python3 << 'PYEOF'
+        path = 'build.gradle'
+        with open(path) as f: content = f.read()
+        release_block = """
+                release {
+                    storeFile file('release.keystore')
+                    storePassword 'mikrotik123'
+                    keyAlias 'mikrotik'
+                    keyPassword 'mikrotik123'
+                }
+        """
+        if 'release.keystore' not in content:
+            content = content.replace('signingConfigs {', 'signingConfigs {' + release_block, 1)
+        content = content.replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.release')
+        open(path, 'w').write(content)
+        PYEOF
+        grep -q "storePassword 'mikrotik123'" build.gradle && echo "✅ Patched successfully" || (echo "❌ Patch failed"; exit 1)
 
     - name: Patch Signing Config (Bulletproof Python)
       run: |
