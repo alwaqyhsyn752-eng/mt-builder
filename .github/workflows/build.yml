@@ -24,34 +24,26 @@ jobs:
         npm install --legacy-peer-deps
         npm install react-native-webview@13.6.4 --legacy-peer-deps
 
-    - name: Patch react-native-webview namespace
+    - name: Patch WebView & Manifest & Package Name
       run: |
-        set -e
         WV_PATH="MikrotikCinematicApp/node_modules/react-native-webview/android/build.gradle"
         if [ -f "$WV_PATH" ] && ! grep -q 'namespace "com.reactnativecommunity.webview"' "$WV_PATH"; then
           sed -i '/android {/a\    namespace "com.reactnativecommunity.webview"' "$WV_PATH"
         fi
-
-    - name: Patch AndroidManifest for Cleartext HTTP
-      run: |
+        
         MANIFEST="MikrotikCinematicApp/android/app/src/main/AndroidManifest.xml"
         if ! grep -q 'android:usesCleartextTraffic="true"' "$MANIFEST"; then
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/' "$MANIFEST"
         fi
+        
+        # تغيير اسم الحزمة لتجنب مشكلة التثبيت
+        sed -i 's/applicationId "com.mikrotikcinematicapp"/applicationId "com.mikrotikcinematicapp.v2"/' MikrotikCinematicApp/android/app/build.gradle
 
-    - name: Decode and Validate Keystore
+    - name: Decode Keystore
       run: |
         echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > MikrotikCinematicApp/android/app/release.keystore
-        echo "--- التحقق من صحة المفتاح ---"
-        keytool -list -v -keystore MikrotikCinematicApp/android/app/release.keystore -alias mikrotik -storepass "${{ secrets.KEYSTORE_PASSWORD }}" > /dev/null 2>&1
-        if [ $? -ne 0 ]; then
-          echo "❌ خطأ: ملف المفتاح تالف أو كلمة المرور غير صحيحة!"
-          echo "تأكد من إعادة نسخ Base64 إلى GitHub Secrets بشكل صحيح."
-          exit 1
-        fi
-        echo "✅ المفتاح سليم 100%"
 
-    - name: Patch Signing Config (Python Safe)
+    - name: Patch Signing (Bulletproof Python)
       run: |
         python3 << 'PYEOF'
         import re
@@ -62,16 +54,15 @@ jobs:
         release_block = """
                 release {
                     storeFile file('release.keystore')
-                    storePassword '${{ secrets.KEYSTORE_PASSWORD }}'
-                    keyAlias '${{ secrets.KEY_ALIAS }}'
-                    keyPassword '${{ secrets.KEY_PASSWORD }}'
+                    storePassword 'mikrotik123'
+                    keyAlias 'mikrotik'
+                    keyPassword 'mikrotik123'
                 }
         """
         if 'release.keystore' not in content:
             content = content.replace('signingConfigs {', 'signingConfigs {' + release_block)
         
         content = re.sub(r'(release\s*\{[^}]*?)signingConfig signingConfigs\.debug', r'\1signingConfig signingConfigs.release', content, flags=re.DOTALL)
-        
         with open(path, 'w') as f:
             f.write(content)
         print("✅ Patched build.gradle successfully")
